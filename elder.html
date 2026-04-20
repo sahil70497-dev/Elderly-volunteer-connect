@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ElderlyConnect — Elder Dashboard</title>
+  <link rel="stylesheet" href="style.css"/>
+  <style>
+    body { background:var(--warm-50); }
+    .sidebar-bottom { padding:16px 12px; border-top:1px solid rgba(255,255,255,.08); margin-top:auto; }
+    .user-info { display:flex; align-items:center; gap:12px; padding:10px 14px; }
+    .user-avatar { width:40px; height:40px; border-radius:50%; background:var(--amber-500); display:flex; align-items:center; justify-content:center; font-size:1.2rem; flex-shrink:0; }
+    .user-name { font-weight:600; font-size:.9rem; color:#fff; }
+    .user-role-label { font-size:.72rem; color:rgba(255,255,255,.45); }
+    .content-section { display:none; }
+    .content-section.active { display:block; animation:fadeUp .4s ease both; }
+    .tasks-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:20px; }
+    .task-card { background:#fff; border-radius:var(--radius); padding:24px; border:1px solid var(--warm-100); box-shadow:var(--shadow); transition:var(--transition); }
+    .task-card:hover { box-shadow:var(--shadow-lg); transform:translateY(-2px); }
+    .task-header { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:12px; }
+    .task-emoji { font-size:2rem; }
+    .task-title { font-family:var(--font-display); font-size:1.05rem; font-weight:700; margin-bottom:6px; }
+    .task-desc { font-size:.88rem; color:#666; line-height:1.6; margin-bottom:14px; }
+    .task-meta { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+    .task-footer { display:flex; align-items:center; justify-content:space-between; }
+    .task-price { font-family:var(--font-display); font-size:1.2rem; font-weight:700; color:var(--amber-600); }
+    .empty-state { text-align:center; padding:80px 20px; }
+    .empty-state .empty-emoji { font-size:4rem; margin-bottom:16px; }
+    .empty-state h3 { font-family:var(--font-display); font-size:1.5rem; font-weight:700; margin-bottom:8px; }
+    .empty-state p { color:#888; margin-bottom:24px; }
+    .app-item { display:flex; align-items:center; gap:14px; padding:16px; border-radius:var(--radius-sm); border:1px solid var(--warm-100); margin-bottom:12px; background:#fff; transition:all .35s ease; }
+    .app-item:hover { border-color:var(--amber-300); box-shadow:0 4px 16px rgba(0,0,0,.07); }
+    .app-avatar { width:44px; height:44px; border-radius:50%; background:var(--amber-100); display:flex; align-items:center; justify-content:center; font-size:1.3rem; flex-shrink:0; }
+    .app-info { flex:1; min-width:0; }
+    .app-name { font-weight:700; font-size:.95rem; }
+    .app-detail { font-size:.8rem; color:#888; margin-top:2px; }
+    .app-actions { display:flex; gap:8px; flex-shrink:0; }
+    .btn-decline { background:#fff; color:#ef4444; border:2px solid #fecaca; font-family:var(--font-display); font-weight:600; font-size:.83rem; padding:8px 16px; border-radius:99px; cursor:pointer; transition:var(--transition); }
+    .btn-decline:hover { background:#fee2e2; border-color:#ef4444; }
+    .post-form { background:#fff; border-radius:var(--radius); padding:36px; max-width:640px; box-shadow:var(--shadow); border:1px solid var(--warm-100); }
+    .category-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); gap:10px; margin-bottom:8px; }
+    .cat-btn { padding:12px 8px; border-radius:10px; border:2px solid var(--warm-200); background:var(--warm-50); cursor:pointer; text-align:center; font-family:var(--font-body); transition:var(--transition); font-size:.82rem; font-weight:600; }
+    .cat-btn .cat-emoji { font-size:1.4rem; display:block; margin-bottom:4px; }
+    .cat-btn.selected { border-color:var(--primary); background:var(--amber-50); }
+  </style>
+</head>
+<body>
+<div class="dash-layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🤝</div>ElderlyConnect
+    </div>
+    <nav class="sidebar-nav">
+      <button class="nav-item active" id="nav-my-tasks" onclick="showSection('my-tasks',this)"><span class="nav-icon">📋</span> My Tasks</button>
+      <button class="nav-item" id="nav-post-task" onclick="showSection('post-task',this)"><span class="nav-icon">➕</span> Post a Task</button>
+      <button class="nav-item" id="nav-applications" onclick="showSection('applications',this)"><span class="nav-icon">👥</span> Applications</button>
+      <button class="nav-item" id="nav-profile-section" onclick="showSection('profile-section',this)"><span class="nav-icon">👤</span> My Profile</button>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="user-info">
+        <div class="user-avatar">👴</div>
+        <div>
+          <div class="user-name" id="sidebar-name">Loading...</div>
+          <div class="user-role-label">Elder Member</div>
+        </div>
+      </div>
+      <button class="nav-item" style="color:#f87171;margin-top:8px" onclick="DB.signOut()"><span class="nav-icon">🚪</span> Sign Out</button>
+    </div>
+  </aside>
+
+  <main class="dash-main">
+    <!-- MY TASKS -->
+    <div class="content-section active" id="my-tasks">
+      <div class="dash-header">
+        <div>
+          <h1 class="dash-title">My Tasks</h1>
+          <p class="dash-subtitle">Tasks you've posted and their status</p>
+        </div>
+        <button class="btn btn-primary" onclick="showSection('post-task', document.getElementById('nav-post-task'))">+ Post New Task</button>
+      </div>
+      <div class="stat-grid" style="margin-bottom:32px">
+        <div class="stat-card"><div class="stat-icon">📋</div><div class="stat-label">Total Posted</div><div class="stat-value" id="stat-total">0</div></div>
+        <div class="stat-card"><div class="stat-icon">⏳</div><div class="stat-label">Open Tasks</div><div class="stat-value" id="stat-open">0</div></div>
+        <div class="stat-card"><div class="stat-icon">⚡</div><div class="stat-label">In Progress</div><div class="stat-value" id="stat-progress">0</div></div>
+        <div class="stat-card"><div class="stat-icon">✅</div><div class="stat-label">Completed</div><div class="stat-value" id="stat-done">0</div></div>
+      </div>
+      <div class="tasks-grid" id="tasks-grid"></div>
+    </div>
+
+    <!-- POST TASK -->
+    <div class="content-section" id="post-task">
+      <div class="dash-header">
+        <div><h1 class="dash-title">Post a New Task</h1><p class="dash-subtitle">Describe what you need help with</p></div>
+      </div>
+      <div class="post-form">
+        <div class="form-group">
+          <label>Task Category</label>
+          <div class="category-grid">
+            <button class="cat-btn" data-cat="Medicine" onclick="selectCat(this)"><span class="cat-emoji">💊</span>Medicine</button>
+            <button class="cat-btn" data-cat="Grocery" onclick="selectCat(this)"><span class="cat-emoji">🛒</span>Grocery</button>
+            <button class="cat-btn" data-cat="Cleaning" onclick="selectCat(this)"><span class="cat-emoji">🧹</span>Cleaning</button>
+            <button class="cat-btn" data-cat="Cooking" onclick="selectCat(this)"><span class="cat-emoji">🍳</span>Cooking</button>
+            <button class="cat-btn" data-cat="Tech Help" onclick="selectCat(this)"><span class="cat-emoji">💻</span>Tech Help</button>
+            <button class="cat-btn" data-cat="Hospital" onclick="selectCat(this)"><span class="cat-emoji">🏥</span>Hospital</button>
+            <button class="cat-btn" data-cat="Laundry" onclick="selectCat(this)"><span class="cat-emoji">🧺</span>Laundry</button>
+            <button class="cat-btn" data-cat="Other" onclick="selectCat(this)"><span class="cat-emoji">📦</span>Other</button>
+          </div>
+        </div>
+        <div class="form-group"><label>Task Title</label><input type="text" class="input" id="task-title" placeholder="e.g. Pick up medicines from Apollo Pharmacy"/></div>
+        <div class="form-group"><label>Full Description</label><textarea class="input" id="task-desc" placeholder="Describe what needs to be done, any special instructions..."></textarea></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div class="form-group"><label>Budget Offer (₹)</label><input type="number" class="input" id="task-budget" placeholder="150" min="10"/></div>
+          <div class="form-group"><label>Urgency</label>
+            <select class="input" id="task-urgency">
+              <option value="flexible">Flexible (any time)</option>
+              <option value="today">Today</option>
+              <option value="urgent">Urgent (within 2 hrs)</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group"><label>Your Address / Location</label><input type="text" class="input" id="task-location" placeholder="Full address or landmark"/></div>
+        <button class="btn btn-primary btn-lg" style="width:100%;justify-content:center;margin-top:8px" onclick="postTask()">Post Task →</button>
+      </div>
+    </div>
+
+    <!-- APPLICATIONS -->
+    <div class="content-section" id="applications">
+      <div class="dash-header">
+        <div><h1 class="dash-title">Applications</h1><p class="dash-subtitle">Students who applied to your tasks</p></div>
+      </div>
+      <div id="applications-list"></div>
+    </div>
+
+    <!-- PROFILE -->
+    <div class="content-section" id="profile-section">
+      <div class="dash-header">
+        <div><h1 class="dash-title">My Profile</h1><p class="dash-subtitle">Your account details</p></div>
+      </div>
+      <div class="post-form">
+        <div style="text-align:center;margin-bottom:28px">
+          <div style="width:80px;height:80px;border-radius:50%;background:var(--amber-100);display:flex;align-items:center;justify-content:center;font-size:2.5rem;margin:0 auto 12px">👴</div>
+          <h3 style="font-family:var(--font-display);font-size:1.3rem;font-weight:700" id="profile-name">—</h3>
+          <span class="badge badge-amber" style="margin-top:6px">Elder Member</span>
+        </div>
+        <div class="form-group"><label>Full Name</label><input type="text" class="input" id="p-name"/></div>
+        <div class="form-group"><label>Phone</label><input type="tel" class="input" id="p-phone"/></div>
+        <div class="form-group"><label>City</label><input type="text" class="input" id="p-city"/></div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="saveProfile()">Save Changes</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="toast-container"></div>
+<div class="loader-overlay" id="loader" style="display:none"><div class="spinner"></div></div>
+
+<script src="db.js"></script>
+<script>
+let currentUser = null;
+let selectedCategory = '';
+const catEmojis = {Medicine:'💊',Grocery:'🛒',Cleaning:'🧹',Cooking:'🍳','Tech Help':'💻',Hospital:'🏥',Laundry:'🧺',Other:'📦'};
+
+window.addEventListener('DOMContentLoaded', () => {
+  currentUser = DB.requireAuth('elder');
+  if (!currentUser) return;
+  document.getElementById('sidebar-name').textContent = currentUser.full_name || 'Elder';
+  document.getElementById('profile-name').textContent = currentUser.full_name || '';
+  document.getElementById('p-name').value  = currentUser.full_name || '';
+  document.getElementById('p-phone').value = currentUser.phone || '';
+  document.getElementById('p-city').value  = currentUser.city  || '';
+  loadTasks();
+  loadApplications();
+});
+
+function showSection(id, navBtn) {
+  document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (navBtn) navBtn.classList.add('active');
+  if (id === 'applications') loadApplications();
+  if (id === 'my-tasks') loadTasks();
+}
+
+function selectCat(btn) {
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedCategory = btn.dataset.cat;
+}
+
+function loadTasks() {
+  const tasks = DB.getTasksByElder(currentUser.id);
+  document.getElementById('stat-total').textContent    = tasks.length;
+  document.getElementById('stat-open').textContent     = tasks.filter(t => t.status === 'open').length;
+  document.getElementById('stat-progress').textContent = tasks.filter(t => t.status === 'in_progress').length;
+  document.getElementById('stat-done').textContent     = tasks.filter(t => t.status === 'completed').length;
+
+  const grid = document.getElementById('tasks-grid');
+  if (!tasks.length) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-emoji">📭</div><h3>No tasks yet</h3><p>Post your first task!</p><button class="btn btn-primary" onclick="showSection('post-task',document.getElementById('nav-post-task'))">Post a Task</button></div>`;
+    return;
+  }
+  grid.innerHTML = tasks.map(t => `
+    <div class="task-card">
+      <div class="task-header">
+        <div>
+          <div class="task-emoji">${catEmojis[t.category]||'📦'}</div>
+          <div class="task-title">${t.title}</div>
+        </div>
+        <span class="badge ${t.status==='open'?'badge-green':t.status==='in_progress'?'badge-blue':t.status==='completed'?'badge-purple':'badge-amber'}">${t.status==='in_progress'?'In Progress':t.status}</span>
+      </div>
+      <p class="task-desc">${t.description||''}</p>
+      <div class="task-meta">
+        <span class="badge badge-amber">📍 ${t.location||'N/A'}</span>
+        <span class="badge badge-blue">⏱ ${t.urgency}</span>
+      </div>
+      <div class="task-footer">
+        <div class="task-price">₹${t.budget}</div>
+        <div style="display:flex;gap:8px">
+          ${t.status==='open' ? `<button class="btn btn-outline btn-sm" onclick="deleteTask('${t.id}')">🗑 Delete</button>` : ''}
+          ${t.status==='in_progress' ? `<button class="btn btn-primary btn-sm" onclick="markDone('${t.id}')">✅ Complete</button>` : ''}
+          ${t.status==='completed' ? `<span style="font-size:.8rem;color:#059669;font-weight:600">✅ Done</span>` : ''}
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function loadApplications() {
+  const apps = DB.getApplicationsForElderTasks(currentUser.id);
+  const list = document.getElementById('applications-list');
+  if (!apps.length) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-emoji">📬</div><h3>No applications yet</h3><p>Students will apply to your tasks here.</p></div>`;
+    return;
+  }
+  list.innerHTML = apps.map(a => `
+    <div class="app-item" id="app-${a.id}">
+      <div class="app-avatar">🎓</div>
+      <div class="app-info">
+        <div class="app-name">${a.helper?.full_name||'Student'}</div>
+        <div class="app-detail">📍 ${a.helper?.city||'—'} · 🎓 ${a.helper?.college||'—'} · ⭐ ${a.helper?.rating||'New'}</div>
+        <div class="app-detail" style="margin-top:4px">For: <strong>${a.task?.title||'—'}</strong></div>
+      </div>
+      <div class="app-actions">
+        ${a.status==='pending' ? `
+          <button class="btn btn-primary btn-sm" onclick="acceptApp('${a.id}','${a.task_id}','${a.helper_id}')">✓ Accept</button>
+          <button class="btn-decline" onclick="rejectApp('${a.id}')">✕ Decline</button>
+        ` : `<span class="badge ${a.status==='accepted'?'badge-green':a.status==='completed'?'badge-purple':'badge-red'}">${a.status==='accepted'?'✓ Accepted':a.status==='completed'?'✅ Done':'✕ Declined'}</span>`}
+      </div>
+    </div>
+  `).join('');
+}
+
+function postTask() {
+  if (!selectedCategory) return showToast('Please select a category', 'error');
+  const title    = document.getElementById('task-title').value.trim();
+  const desc     = document.getElementById('task-desc').value.trim();
+  const budget   = document.getElementById('task-budget').value;
+  const urgency  = document.getElementById('task-urgency').value;
+  const location = document.getElementById('task-location').value.trim();
+  if (!title || !desc || !budget || !location) return showToast('Please fill all fields', 'error');
+
+  DB.createTask({ elder_id: currentUser.id, elder_name: currentUser.full_name, category: selectedCategory, title, description: desc, budget: parseInt(budget), urgency, location, status: 'open' });
+  showToast('Task posted! 🎉', 'success');
+  document.getElementById('task-title').value   = '';
+  document.getElementById('task-desc').value    = '';
+  document.getElementById('task-budget').value  = '';
+  document.getElementById('task-location').value= '';
+  selectedCategory = '';
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('selected'));
+  loadTasks();
+  showSection('my-tasks', document.getElementById('nav-my-tasks'));
+}
+
+function deleteTask(id) {
+  if (!confirm('Delete this task?')) return;
+  DB.deleteTask(id);
+  showToast('Task deleted', 'info');
+  loadTasks();
+}
+
+function markDone(id) {
+  DB.updateTask(id, { status: 'completed', completed_at: new Date().toISOString() });
+  showToast('Task marked complete! ✅', 'success');
+  loadTasks();
+}
+
+function acceptApp(appId, taskId, helperId) {
+  DB.acceptApplication(appId, taskId, helperId);
+  showToast('Helper accepted! ✅', 'success');
+  loadApplications();
+  loadTasks();
+}
+
+function rejectApp(appId) {
+  DB.rejectApplication(appId);
+  showToast('Application declined', 'info');
+  loadApplications();
+}
+
+function saveProfile() {
+  DB.updateUser(currentUser.id, {
+    full_name: document.getElementById('p-name').value,
+    phone:     document.getElementById('p-phone').value,
+    city:      document.getElementById('p-city').value
+  });
+  showToast('Profile saved! ✅', 'success');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ElderlyConnect — Sign In / Sign Up</title>
+  <link rel="stylesheet" href="style.css"/>
+  <style>
+    body { background: linear-gradient(135deg,#fffbeb 0%,#fff7ed 60%,#fef3c7 100%); min-height:100vh; display:flex; }
+    .auth-split { display:flex; min-height:100vh; width:100%; }
+    .auth-left { flex:1; background:linear-gradient(160deg,var(--dark) 0%,#2d2520 100%); display:flex; flex-direction:column; justify-content:center; padding:60px; position:relative; overflow:hidden; }
+    .auth-left-bg { position:absolute; inset:0; pointer-events:none; }
+    .auth-blob { position:absolute; border-radius:50%; filter:blur(80px); opacity:.2; }
+    .ab1 { width:500px; height:500px; background:var(--amber-500); top:-100px; right:-100px; animation:blobFloat 7s ease-in-out infinite; }
+    .ab2 { width:300px; height:300px; background:var(--orange-500); bottom:-50px; left:-50px; animation:blobFloat 9s ease-in-out infinite reverse; }
+    @keyframes blobFloat { 0%,100%{transform:translate(0,0) scale(1);} 50%{transform:translate(20px,-20px) scale(1.08);} }
+    .auth-left-content { position:relative; z-index:2; }
+    .auth-logo { display:flex; align-items:center; gap:12px; font-family:var(--font-display); font-size:1.5rem; font-weight:700; color:#fff; text-decoration:none; margin-bottom:48px; }
+    .auth-logo .logo-icon { width:42px; height:42px; background:var(--primary); border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.3rem; }
+    .auth-pitch-title { font-family:var(--font-display); font-size:clamp(2rem,3vw,3rem); font-weight:700; color:#fff; line-height:1.1; letter-spacing:-.02em; margin-bottom:20px; }
+    .auth-pitch-title em { font-family:var(--font-serif); font-style:italic; color:var(--amber-400); }
+    .auth-pitch-desc { color:rgba(255,255,255,.6); font-size:.95rem; line-height:1.7; margin-bottom:40px; max-width:380px; }
+    .feature-list { display:flex; flex-direction:column; gap:16px; }
+    .feature-item { display:flex; align-items:flex-start; gap:14px; }
+    .feature-icon { width:40px; height:40px; border-radius:10px; background:rgba(245,158,11,.15); display:flex; align-items:center; justify-content:center; font-size:1.1rem; flex-shrink:0; }
+    .feature-text h4 { color:#fff; font-weight:600; font-size:.95rem; margin-bottom:2px; }
+    .feature-text p { color:rgba(255,255,255,.5); font-size:.82rem; }
+    .auth-right { width:520px; flex-shrink:0; display:flex; align-items:center; justify-content:center; padding:40px; background:#fff; overflow-y:auto; }
+    .auth-box { width:100%; max-width:440px; }
+    .role-toggle { display:flex; gap:10px; margin-bottom:24px; }
+    .role-btn { flex:1; padding:12px 8px; border-radius:var(--radius-sm); border:2px solid var(--warm-200); background:var(--warm-50); cursor:pointer; text-align:center; transition:var(--transition); font-family:var(--font-body); }
+    .role-btn .role-emoji { font-size:1.5rem; display:block; margin-bottom:4px; }
+    .role-btn .role-label { font-weight:600; font-size:.82rem; display:block; }
+    .role-btn.selected { border-color:var(--primary); background:var(--amber-50); box-shadow:0 0 0 4px rgba(245,158,11,.1); }
+    .auth-tabs { display:flex; background:var(--warm-100); border-radius:var(--radius-sm); padding:4px; margin-bottom:24px; }
+    .tab-btn { flex:1; padding:10px; border:none; background:none; cursor:pointer; font-family:var(--font-body); font-weight:600; font-size:.9rem; border-radius:8px; color:#888; transition:var(--transition); }
+    .tab-btn.active { background:#fff; color:var(--dark); box-shadow:0 2px 8px rgba(0,0,0,.08); }
+    .auth-form { display:none; }
+    .auth-form.active { display:block; animation:fadeUp .3s ease both; }
+    .auth-heading { font-family:var(--font-display); font-size:1.5rem; font-weight:700; margin-bottom:4px; }
+    .auth-subheading { color:#888; font-size:.87rem; margin-bottom:20px; }
+    .divider { display:flex; align-items:center; gap:12px; margin:16px 0; color:#bbb; font-size:.82rem; }
+    .divider::before,.divider::after { content:''; flex:1; height:1px; background:var(--warm-200); }
+    .back-home { display:flex; align-items:center; justify-content:center; gap:6px; color:#888; font-size:.82rem; text-decoration:none; margin-top:20px; transition:var(--transition); }
+    .back-home:hover { color:var(--primary); }
+    .demo-hint { background:var(--amber-50); border:1px solid var(--amber-200); border-radius:10px; padding:12px 16px; font-size:.8rem; color:var(--amber-800); margin-bottom:20px; line-height:1.6; }
+    .demo-hint strong { display:block; margin-bottom:4px; }
+    @media(max-width:900px){ .auth-left{display:none;} .auth-right{width:100%;} }
+  </style>
+</head>
+<body>
+<div class="auth-split">
+  <div class="auth-left">
+    <div class="auth-left-bg">
+      <div class="auth-blob ab1"></div>
+      <div class="auth-blob ab2"></div>
+    </div>
+    <div class="auth-left-content">
+      <a href="index.html" class="auth-logo">
+        <div class="logo-icon">🤝</div>ElderlyConnect
+      </a>
+      <h2 class="auth-pitch-title">A platform built on <em>trust &amp; care</em></h2>
+      <p class="auth-pitch-desc">Whether you're a student looking to earn or an elder who needs a helping hand — ElderlyConnect makes it simple and safe.</p>
+      <div class="feature-list">
+        <div class="feature-item"><div class="feature-icon">✅</div><div class="feature-text"><h4>Verified Community</h4><p>Every helper is student-verified for safety.</p></div></div>
+        <div class="feature-item"><div class="feature-icon">⚡</div><div class="feature-text"><h4>Fast Matching</h4><p>Tasks get picked up within hours, not days.</p></div></div>
+        <div class="feature-item"><div class="feature-icon">🔒</div><div class="feature-text"><h4>Works Offline</h4><p>No internet backend needed — runs in your browser.</p></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="auth-right">
+    <div class="auth-box">
+
+      <div class="demo-hint">
+        <strong>🎭 Demo Accounts (click to fill):</strong>
+        <span onclick="fillDemo('elder@ec.com','elder123','elder')" style="cursor:pointer;color:var(--amber-700);font-weight:600">👴 Elder</span> ·
+        <span onclick="fillDemo('helper@ec.com','helper123','helper')" style="cursor:pointer;color:var(--amber-700);font-weight:600">🎓 Helper</span>
+      </div>
+
+      <div class="role-toggle">
+        <button class="role-btn selected" data-role="elder" onclick="selectRole('elder')">
+          <span class="role-emoji">👴</span><span class="role-label">I Need Help</span>
+        </button>
+        <button class="role-btn" data-role="helper" onclick="selectRole('helper')">
+          <span class="role-emoji">🎓</span><span class="role-label">I'm a Helper</span>
+        </button>
+      </div>
+
+      <div class="auth-tabs">
+        <button class="tab-btn active" id="tab-signin" onclick="switchTab('signin')">Sign In</button>
+        <button class="tab-btn" id="tab-signup" onclick="switchTab('signup')">Sign Up</button>
+      </div>
+
+      <!-- SIGN IN -->
+      <div class="auth-form active" id="signin-form">
+        <h2 class="auth-heading">Welcome back 👋</h2>
+        <p class="auth-subheading">Sign in to your ElderlyConnect account</p>
+        <div class="form-group">
+          <label>Email address</label>
+          <input type="email" class="input" id="si-email" placeholder="you@example.com"/>
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" class="input" id="si-password" placeholder="••••••••"/>
+        </div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:8px" onclick="handleSignIn()">Sign In →</button>
+        <div class="divider">or</div>
+        <p style="text-align:center;font-size:.85rem;color:#888">No account? <a href="#" onclick="switchTab('signup')" style="color:var(--primary);font-weight:600">Sign Up free</a></p>
+      </div>
+
+      <!-- SIGN UP -->
+      <div class="auth-form" id="signup-form">
+        <h2 class="auth-heading">Join ElderlyConnect 🌟</h2>
+        <p class="auth-subheading">Create your free account in seconds</p>
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" class="input" id="su-name" placeholder="Your full name"/>
+        </div>
+        <div class="form-group">
+          <label>Email address</label>
+          <input type="email" class="input" id="su-email" placeholder="you@example.com"/>
+        </div>
+        <div class="form-group">
+          <label>Phone number</label>
+          <input type="tel" class="input" id="su-phone" placeholder="+91 98765 43210"/>
+        </div>
+        <div class="form-group">
+          <label>City / Area</label>
+          <input type="text" class="input" id="su-city" placeholder="e.g. Pune, Mumbai"/>
+        </div>
+        <div class="form-group" id="college-group" style="display:none">
+          <label>College Name</label>
+          <input type="text" class="input" id="su-college" placeholder="Your college name"/>
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" class="input" id="su-password" placeholder="Min 8 characters"/>
+        </div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:8px" onclick="handleSignUp()">Create Account →</button>
+        <div class="divider">or</div>
+        <p style="text-align:center;font-size:.85rem;color:#888">Have an account? <a href="#" onclick="switchTab('signin')" style="color:var(--primary);font-weight:600">Sign In</a></p>
+      </div>
+
+      <a href="index.html" class="back-home">← Back to Home</a>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+<div class="loader-overlay" id="loader" style="display:none"><div class="spinner"></div></div>
+
+<script src="db.js"></script>
+<script>
+let selectedRole = 'elder';
+
+window.addEventListener('DOMContentLoaded', () => {
+  // If already logged in, redirect
+  const user = DB.getCurrentUser();
+  if (user) {
+    if (user.role === 'admin') window.location.href = 'admin.html';
+    else if (user.role === 'helper') window.location.href = 'helper.html';
+    else window.location.href = 'elder.html';
+    return;
+  }
+  const p = new URLSearchParams(window.location.search);
+  if (p.get('role')) selectRole(p.get('role'));
+  if (p.get('tab') === 'signup') switchTab('signup');
+});
+
+function fillDemo(email, pass, role) {
+  switchTab('signin');
+  selectRole(role);
+  document.getElementById('si-email').value    = email;
+  document.getElementById('si-password').value = pass;
+  showToast('Demo credentials filled! Click Sign In.', 'info');
+}
+
+function selectRole(role) {
+  selectedRole = role;
+  document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('selected'));
+  const btn = document.querySelector(`[data-role="${role}"]`);
+  if (btn) btn.classList.add('selected');
+  const cg = document.getElementById('college-group');
+  if (cg) cg.style.display = role === 'helper' ? 'block' : 'none';
+}
+
+function switchTab(tab) {
+  document.getElementById('tab-signin').classList.toggle('active', tab === 'signin');
+  document.getElementById('tab-signup').classList.toggle('active', tab === 'signup');
+  document.getElementById('signin-form').classList.toggle('active', tab === 'signin');
+  document.getElementById('signup-form').classList.toggle('active', tab === 'signup');
+}
+
+function handleSignIn() {
+  const email    = document.getElementById('si-email').value.trim();
+  const password = document.getElementById('si-password').value;
+  if (!email || !password) return showToast('Please fill all fields', 'error');
+
+  showLoader(true);
+  setTimeout(() => {
+    const result = DB.signIn(email, password);
+    showLoader(false);
+    if (result.error) return showToast(result.error, 'error');
+    showToast('Signed in! Redirecting...', 'success');
+    setTimeout(() => {
+      if (result.user.role === 'admin')       window.location.href = 'admin.html';
+      else if (result.user.role === 'helper') window.location.href = 'helper.html';
+      else                                    window.location.href = 'elder.html';
+    }, 600);
+  }, 400);
+}
+
+function handleSignUp() {
+  const name    = document.getElementById('su-name').value.trim();
+  const email   = document.getElementById('su-email').value.trim();
+  const phone   = document.getElementById('su-phone').value.trim();
+  const city    = document.getElementById('su-city').value.trim();
+  const college = document.getElementById('su-college').value.trim();
+  const pass    = document.getElementById('su-password').value;
+
+  if (!name || !email || !phone || !city || !pass)
+    return showToast('Please fill all required fields', 'error');
+  if (pass.length < 8)
+    return showToast('Password must be at least 8 characters', 'error');
+  if (selectedRole === 'helper' && !college)
+    return showToast('Please enter your college name', 'error');
+
+  showLoader(true);
+  setTimeout(() => {
+    const result = DB.signUp({ full_name: name, email, password: pass, phone, city, college, role: selectedRole });
+    showLoader(false);
+    if (result.error) return showToast(result.error, 'error');
+    showToast('Account created! 🎉', 'success');
+    setTimeout(() => {
+      if (selectedRole === 'admin')       window.location.href = 'admin.html';
+      else if (selectedRole === 'helper') window.location.href = 'helper.html';
+      else                                window.location.href = 'elder.html';
+    }, 800);
+  }, 500);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ElderlyConnect — Helper Dashboard</title>
+  <link rel="stylesheet" href="style.css"/>
+  <style>
+    body { background:var(--warm-50); }
+    .sidebar-bottom { padding:16px 12px; border-top:1px solid rgba(255,255,255,.08); margin-top:auto; }
+    .user-info { display:flex; align-items:center; gap:12px; padding:10px 14px; }
+    .user-avatar { width:40px; height:40px; border-radius:50%; background:var(--amber-500); display:flex; align-items:center; justify-content:center; font-size:1.2rem; flex-shrink:0; }
+    .user-name { font-weight:600; font-size:.9rem; color:#fff; }
+    .user-role-label { font-size:.72rem; color:rgba(255,255,255,.45); }
+    .content-section { display:none; }
+    .content-section.active { display:block; animation:fadeUp .4s ease both; }
+    .browse-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:20px; }
+    .task-card { background:#fff; border-radius:var(--radius); padding:22px; border:1px solid var(--warm-100); box-shadow:var(--shadow); transition:var(--transition); }
+    .task-card:hover { box-shadow:var(--shadow-lg); transform:translateY(-2px); }
+    .task-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px; }
+    .task-emoji-big { font-size:2rem; }
+    .task-title { font-family:var(--font-display); font-size:1rem; font-weight:700; margin-bottom:6px; }
+    .task-desc { font-size:.86rem; color:#666; line-height:1.6; margin-bottom:12px; }
+    .task-meta { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+    .task-footer { display:flex; align-items:center; justify-content:space-between; }
+    .task-price { font-family:var(--font-display); font-size:1.25rem; font-weight:700; color:var(--amber-600); }
+    .task-elder { font-size:.78rem; color:#888; }
+    .filter-bar { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:20px; }
+    .filter-btn { padding:7px 16px; border-radius:99px; border:2px solid var(--warm-200); background:#fff; cursor:pointer; font-size:.82rem; font-weight:600; transition:var(--transition); }
+    .filter-btn.active,.filter-btn:hover { border-color:var(--primary); background:var(--amber-50); color:var(--amber-700); }
+    .list-item { display:flex; align-items:center; gap:14px; padding:14px 16px; border-radius:var(--radius-sm); border:1px solid var(--warm-100); margin-bottom:10px; background:#fff; }
+    .list-emoji { font-size:1.7rem; width:40px; text-align:center; flex-shrink:0; }
+    .list-info { flex:1; min-width:0; }
+    .list-title { font-weight:700; font-size:.92rem; }
+    .list-meta { font-size:.78rem; color:#888; margin-top:2px; }
+    .earnings-hero { background:linear-gradient(135deg,var(--amber-500),var(--orange-600)); border-radius:var(--radius); padding:32px; color:#fff; margin-bottom:24px; position:relative; overflow:hidden; }
+    .earnings-hero::before { content:''; position:absolute; top:-40px; right:-40px; width:200px; height:200px; background:rgba(255,255,255,.08); border-radius:50%; }
+    .earn-label { font-size:.88rem; opacity:.85; margin-bottom:6px; font-weight:600; }
+    .earn-amount { font-family:var(--font-display); font-size:3.5rem; font-weight:700; line-height:1; }
+    .earn-sub { font-size:.85rem; opacity:.75; margin-top:8px; }
+    .active-task-card { background:#fff; border-radius:var(--radius); padding:22px; border:1px solid var(--warm-100); box-shadow:var(--shadow); margin-bottom:16px; display:flex; align-items:center; gap:16px; }
+    .active-task-icon { font-size:2.2rem; flex-shrink:0; }
+    .active-task-body { flex:1; }
+    .active-task-title { font-family:var(--font-display); font-size:1.05rem; font-weight:700; margin-bottom:6px; }
+    .active-task-meta { display:flex; gap:14px; flex-wrap:wrap; font-size:.82rem; color:#888; }
+    .active-task-right { display:flex; flex-direction:column; align-items:flex-end; gap:10px; flex-shrink:0; }
+    .active-task-price { font-family:var(--font-display); font-size:1.4rem; font-weight:700; color:var(--amber-600); }
+    .btn-done { display:inline-flex; align-items:center; gap:8px; padding:11px 22px; background:linear-gradient(135deg,#059669,#047857); color:#fff; border:none; border-radius:99px; font-family:var(--font-display); font-weight:700; font-size:.9rem; cursor:pointer; box-shadow:0 4px 16px rgba(5,150,105,.3); transition:var(--transition); white-space:nowrap; }
+    .btn-done:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(5,150,105,.4); }
+    .history-item { display:flex; align-items:center; gap:16px; padding:14px 18px; background:#fff; border-radius:var(--radius-sm); border:1px solid var(--warm-100); margin-bottom:10px; }
+    .history-emoji { font-size:1.5rem; flex-shrink:0; }
+    .history-info { flex:1; }
+    .history-title { font-weight:700; font-size:.9rem; }
+    .history-date { font-size:.76rem; color:#888; margin-top:2px; }
+    .history-amount { font-family:var(--font-display); font-weight:700; color:#059669; font-size:1.1rem; }
+    .search-bar { position:relative; margin-bottom:18px; }
+    .search-bar input { width:100%; padding:13px 20px 13px 46px; border-radius:99px; border:2px solid var(--warm-200); background:#fff; font-family:var(--font-body); font-size:.92rem; outline:none; transition:var(--transition); }
+    .search-bar input:focus { border-color:var(--primary); box-shadow:0 0 0 4px rgba(245,158,11,.1); }
+    .search-icon { position:absolute; left:17px; top:50%; transform:translateY(-50%); font-size:1rem; }
+    .confirm-overlay { position:fixed; inset:0; background:rgba(0,0,0,.55); backdrop-filter:blur(6px); z-index:300; display:flex; align-items:center; justify-content:center; padding:20px; opacity:0; pointer-events:none; transition:opacity .3s ease; }
+    .confirm-overlay.open { opacity:1; pointer-events:all; }
+    .confirm-box { background:#fff; border-radius:24px; padding:40px; max-width:420px; width:100%; text-align:center; transform:translateY(24px) scale(.97); transition:transform .3s cubic-bezier(.34,1.56,.64,1); box-shadow:0 24px 80px rgba(0,0,0,.18); }
+    .confirm-overlay.open .confirm-box { transform:translateY(0) scale(1); }
+    .confirm-emoji { font-size:4rem; margin-bottom:16px; display:block; }
+    .confirm-title { font-family:var(--font-display); font-size:1.5rem; font-weight:700; margin-bottom:10px; }
+    .confirm-desc { color:#666; font-size:.9rem; line-height:1.6; margin-bottom:16px; }
+    .confirm-task-name { background:var(--amber-50); border:1px solid var(--amber-200); border-radius:10px; padding:12px 16px; font-weight:700; font-size:.93rem; color:var(--amber-800); margin-bottom:24px; }
+    .confirm-actions { display:flex; gap:12px; }
+    .confirm-actions .btn { flex:1; justify-content:center; }
+    .empty-state { text-align:center; padding:80px 20px; }
+    .empty-state .empty-emoji { font-size:4rem; margin-bottom:16px; }
+    .empty-state h3 { font-family:var(--font-display); font-size:1.5rem; font-weight:700; margin-bottom:8px; }
+    .empty-state p { color:#888; margin-bottom:24px; }
+  </style>
+</head>
+<body>
+<div class="dash-layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo"><div class="logo-icon">🤝</div>ElderlyConnect</div>
+    <nav class="sidebar-nav">
+      <button class="nav-item active" id="nav-browse" onclick="showSection('browse',this)"><span class="nav-icon">🔍</span> Browse Tasks</button>
+      <button class="nav-item" id="nav-my-apps" onclick="showSection('my-apps',this)"><span class="nav-icon">📬</span> My Applications</button>
+      <button class="nav-item" id="nav-active-tasks" onclick="showSection('active-tasks',this)"><span class="nav-icon">⚡</span> Active Tasks</button>
+      <button class="nav-item" id="nav-earnings" onclick="showSection('earnings',this)"><span class="nav-icon">💰</span> Earnings</button>
+      <button class="nav-item" id="nav-profile-section" onclick="showSection('profile-section',this)"><span class="nav-icon">👤</span> My Profile</button>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="user-info">
+        <div class="user-avatar">🎓</div>
+        <div>
+          <div class="user-name" id="sidebar-name">Loading...</div>
+          <div class="user-role-label">Student Helper</div>
+        </div>
+      </div>
+      <button class="nav-item" style="color:#f87171;margin-top:8px" onclick="DB.signOut()"><span class="nav-icon">🚪</span> Sign Out</button>
+    </div>
+  </aside>
+
+  <main class="dash-main">
+    <!-- BROWSE -->
+    <div class="content-section active" id="browse">
+      <div class="dash-header">
+        <div><h1 class="dash-title">Browse Tasks</h1><p class="dash-subtitle">Find tasks near you and start earning</p></div>
+        <div class="stat-card" style="min-width:140px"><div class="stat-label">Available</div><div class="stat-value" id="available-count" style="font-size:1.8rem">—</div></div>
+      </div>
+      <div class="search-bar"><span class="search-icon">🔍</span><input type="text" id="search-input" placeholder="Search tasks, location..." oninput="renderTasks()"/></div>
+      <div class="filter-bar">
+        <button class="filter-btn active" data-cat="all" onclick="setFilter('all',this)">All</button>
+        <button class="filter-btn" data-cat="Medicine" onclick="setFilter('Medicine',this)">💊 Medicine</button>
+        <button class="filter-btn" data-cat="Grocery" onclick="setFilter('Grocery',this)">🛒 Grocery</button>
+        <button class="filter-btn" data-cat="Cleaning" onclick="setFilter('Cleaning',this)">🧹 Cleaning</button>
+        <button class="filter-btn" data-cat="Cooking" onclick="setFilter('Cooking',this)">🍳 Cooking</button>
+        <button class="filter-btn" data-cat="Tech Help" onclick="setFilter('Tech Help',this)">💻 Tech</button>
+        <button class="filter-btn" data-cat="Hospital" onclick="setFilter('Hospital',this)">🏥 Hospital</button>
+      </div>
+      <div class="browse-grid" id="browse-grid"><p style="color:#888;padding:20px">Loading tasks...</p></div>
+    </div>
+
+    <!-- MY APPLICATIONS -->
+    <div class="content-section" id="my-apps">
+      <div class="dash-header"><div><h1 class="dash-title">My Applications</h1><p class="dash-subtitle">Tasks you've applied for</p></div></div>
+      <div id="my-apps-list"></div>
+    </div>
+
+    <!-- ACTIVE TASKS -->
+    <div class="content-section" id="active-tasks">
+      <div class="dash-header"><div><h1 class="dash-title">Active Tasks</h1><p class="dash-subtitle">Tasks you're currently working on</p></div></div>
+      <div id="active-tasks-list"></div>
+    </div>
+
+    <!-- EARNINGS -->
+    <div class="content-section" id="earnings">
+      <div class="dash-header"><div><h1 class="dash-title">Earnings</h1><p class="dash-subtitle">Your income from completed tasks</p></div></div>
+      <div class="earnings-hero">
+        <div class="earn-label">💰 Total Earned (All Time)</div>
+        <div class="earn-amount">₹<span id="total-earned">0</span></div>
+        <div class="earn-sub" id="tasks-done-label">0 tasks completed</div>
+      </div>
+      <div class="stat-grid" style="margin-bottom:24px">
+        <div class="stat-card"><div class="stat-icon">📅</div><div class="stat-label">This Month</div><div class="stat-value" id="month-earned">₹0</div></div>
+        <div class="stat-card"><div class="stat-icon">⭐</div><div class="stat-label">My Rating</div><div class="stat-value" id="my-rating">New</div></div>
+        <div class="stat-card"><div class="stat-icon">✅</div><div class="stat-label">Completed</div><div class="stat-value" id="completed-count">0</div></div>
+      </div>
+      <h3 style="font-family:var(--font-display);margin-bottom:16px">Completed Tasks History</h3>
+      <div id="history-list"></div>
+    </div>
+
+    <!-- PROFILE -->
+    <div class="content-section" id="profile-section">
+      <div class="dash-header"><div><h1 class="dash-title">My Profile</h1><p class="dash-subtitle">Your helper profile</p></div></div>
+      <div style="background:#fff;border-radius:var(--radius);padding:36px;max-width:600px;box-shadow:var(--shadow);border:1px solid var(--warm-100)">
+        <div style="text-align:center;margin-bottom:28px">
+          <div style="width:80px;height:80px;border-radius:50%;background:var(--amber-100);display:flex;align-items:center;justify-content:center;font-size:2.5rem;margin:0 auto 12px">🎓</div>
+          <h3 style="font-family:var(--font-display);font-size:1.3rem;font-weight:700" id="profile-name">—</h3>
+          <span class="badge badge-blue" style="margin-top:6px">Student Helper</span>
+        </div>
+        <div class="form-group"><label>Full Name</label><input type="text" class="input" id="p-name"/></div>
+        <div class="form-group"><label>Phone</label><input type="tel" class="input" id="p-phone"/></div>
+        <div class="form-group"><label>City</label><input type="text" class="input" id="p-city"/></div>
+        <div class="form-group"><label>College</label><input type="text" class="input" id="p-college"/></div>
+        <div class="form-group"><label>About Me</label><textarea class="input" id="p-bio" placeholder="Tell elders about yourself..."></textarea></div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="saveProfile()">Save Changes</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Confirm Modal -->
+<div class="confirm-overlay" id="confirm-overlay">
+  <div class="confirm-box">
+    <span class="confirm-emoji">✅</span>
+    <h2 class="confirm-title">Mark as Done?</h2>
+    <p class="confirm-desc">Make sure the elder is happy before confirming. This cannot be undone.</p>
+    <div class="confirm-task-name" id="confirm-task-name">Task name</div>
+    <div class="confirm-actions">
+      <button class="btn btn-outline" onclick="closeConfirm()">Not Yet</button>
+      <button class="btn-done" id="confirm-done-btn" onclick="confirmMarkDone()">✅ Yes, I'm Done!</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+<div class="loader-overlay" id="loader" style="display:none"><div class="spinner"></div></div>
+
+<script src="db.js"></script>
+<script>
+let currentUser = null;
+let allTasks = [];
+let appliedTaskIds = new Set();
+let activeFilter = 'all';
+let pendingAppId = null, pendingTaskId = null;
+const catEmojis = {Medicine:'💊',Grocery:'🛒',Cleaning:'🧹',Cooking:'🍳','Tech Help':'💻',Hospital:'🏥',Laundry:'🧺',Other:'📦'};
+
+window.addEventListener('DOMContentLoaded', () => {
+  currentUser = DB.requireAuth('helper');
+  if (!currentUser) return;
+
+  document.getElementById('sidebar-name').textContent  = currentUser.full_name || 'Helper';
+  document.getElementById('profile-name').textContent  = currentUser.full_name || '';
+  document.getElementById('p-name').value    = currentUser.full_name || '';
+  document.getElementById('p-phone').value   = currentUser.phone    || '';
+  document.getElementById('p-city').value    = currentUser.city     || '';
+  document.getElementById('p-college').value = currentUser.college  || '';
+  document.getElementById('p-bio').value     = currentUser.bio      || '';
+
+  document.getElementById('confirm-overlay').addEventListener('click', e => {
+    if (e.target === document.getElementById('confirm-overlay')) closeConfirm();
+  });
+
+  loadBrowseTasks();
+  loadMyApplications();
+  loadActiveTasks();
+  loadEarnings();
+});
+
+function showSection(id, navBtn) {
+  document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (navBtn) navBtn.classList.add('active');
+  if (id === 'browse') loadBrowseTasks();
+  if (id === 'my-apps') loadMyApplications();
+  if (id === 'active-tasks') loadActiveTasks();
+  if (id === 'earnings') loadEarnings();
+}
+
+function setFilter(cat, btn) {
+  activeFilter = cat;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTasks();
+}
+
+function loadBrowseTasks() {
+  allTasks = DB.getOpenTasks();
+  const myApps = DB.getApplicationsByHelper(currentUser.id);
+  appliedTaskIds = new Set(myApps.map(a => a.task_id));
+  document.getElementById('available-count').textContent = allTasks.length;
+  renderTasks();
+}
+
+function renderTasks() {
+  const q = (document.getElementById('search-input')?.value||'').toLowerCase();
+  const filtered = allTasks.filter(t => {
+    const mc = activeFilter==='all' || t.category===activeFilter;
+    const mq = !q || (t.title||'').toLowerCase().includes(q) || (t.description||'').toLowerCase().includes(q) || (t.location||'').toLowerCase().includes(q);
+    return mc && mq;
+  });
+  const grid = document.getElementById('browse-grid');
+  if (!filtered.length) {
+    grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><div class="empty-emoji">🔍</div><h3>No tasks found</h3><p>Try different filters.</p></div>';
+    return;
+  }
+  grid.innerHTML = filtered.map(t => {
+    const applied = appliedTaskIds.has(t.id);
+    const uc = t.urgency==='urgent'?'badge-red':t.urgency==='today'?'badge-amber':'badge-green';
+    return `
+    <div class="task-card">
+      <div class="task-header">
+        <div><div class="task-emoji-big">${catEmojis[t.category]||'📦'}</div><div class="task-title">${t.title}</div></div>
+        <span class="badge ${uc}">${t.urgency}</span>
+      </div>
+      <p class="task-desc">${t.description||''}</p>
+      <div class="task-meta">
+        <span class="badge badge-amber">📍 ${t.location||'N/A'}</span>
+        <span class="badge badge-blue">${t.category}</span>
+      </div>
+      <div class="task-footer">
+        <div><div class="task-price">₹${t.budget}</div><div class="task-elder">by ${t.elder_name||'Elder'}</div></div>
+        ${applied ? '<span class="badge badge-green">✓ Applied</span>' : `<button class="btn btn-primary btn-sm" onclick="applyTask('${t.id}')">Apply Now →</button>`}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function applyTask(taskId) {
+  if (appliedTaskIds.has(taskId)) return showToast('Already applied!','info');
+  const result = DB.applyForTask(taskId, currentUser.id, currentUser.full_name);
+  if (result.error) return showToast(result.error, 'error');
+  appliedTaskIds.add(taskId);
+  showToast('Application sent! 🎉','success');
+  renderTasks();
+  loadMyApplications();
+}
+
+function loadMyApplications() {
+  const apps = DB.getApplicationsByHelper(currentUser.id);
+  const list = document.getElementById('my-apps-list');
+  if (!apps.length) {
+    list.innerHTML = '<div class="empty-state"><div class="empty-emoji">📬</div><h3>No applications yet</h3><p>Browse and apply to tasks!</p><button class="btn btn-primary" onclick="showSection(\'browse\',document.getElementById(\'nav-browse\'))">Browse Tasks</button></div>';
+    return;
+  }
+  list.innerHTML = apps.map(a => `
+    <div class="list-item">
+      <div class="list-emoji">${catEmojis[a.task?.category]||'📦'}</div>
+      <div class="list-info">
+        <div class="list-title">${a.task?.title||'Task'}</div>
+        <div class="list-meta">₹${a.task?.budget||'—'} · 📍 ${a.task?.location||'—'} · ${a.applied_at?new Date(a.applied_at).toLocaleDateString():''}</div>
+      </div>
+      <span class="badge ${a.status==='accepted'?'badge-green':a.status==='completed'?'badge-purple':a.status==='rejected'?'badge-red':'badge-amber'}">${a.status}</span>
+    </div>
+  `).join('');
+}
+
+function loadActiveTasks() {
+  const apps = DB.getApplicationsByHelper(currentUser.id).filter(a => a.status === 'accepted' && a.task && a.task.status !== 'completed');
+  const list = document.getElementById('active-tasks-list');
+  if (!apps.length) {
+    list.innerHTML = '<div class="empty-state"><div class="empty-emoji">⚡</div><h3>No active tasks</h3><p>Get accepted for a task to see it here.</p></div>';
+    return;
+  }
+  list.innerHTML = apps.map(a => `
+    <div class="active-task-card" id="atask-${a.id}">
+      <div class="active-task-icon">${catEmojis[a.task?.category]||'📦'}</div>
+      <div class="active-task-body">
+        <div class="active-task-title">${a.task?.title||'Task'}</div>
+        <div class="active-task-meta">
+          <span>📍 ${a.task?.location||'—'}</span>
+          <span>👴 ${a.task?.elder_name||'Elder'}</span>
+          <span>⏱ ${a.task?.urgency||'—'}</span>
+        </div>
+      </div>
+      <div class="active-task-right">
+        <div class="active-task-price">₹${a.task?.budget||'—'}</div>
+        <button class="btn-done" onclick="openConfirm('${a.id}','${a.task_id}','${(a.task?.title||'').replace(/'/g,'')}')">
+          ✅ Mark as Done
+        </button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function openConfirm(appId, taskId, taskTitle) {
+  pendingAppId = appId; pendingTaskId = taskId;
+  document.getElementById('confirm-task-name').textContent = taskTitle;
+  document.getElementById('confirm-overlay').classList.add('open');
+}
+
+function closeConfirm() {
+  document.getElementById('confirm-overlay').classList.remove('open');
+  pendingAppId = null; pendingTaskId = null;
+}
+
+function confirmMarkDone() {
+  if (!pendingAppId || !pendingTaskId) return;
+  DB.markTaskDone(pendingAppId, pendingTaskId, currentUser.id);
+  closeConfirm();
+  showToast('🎉 Task marked complete! Great work!', 'success');
+  const card = document.getElementById('atask-' + pendingAppId);
+  if (card) { card.style.transition='all .4s'; card.style.opacity='0'; card.style.transform='translateX(40px)'; setTimeout(()=>card.remove(),400); }
+  setTimeout(() => { loadEarnings(); loadActiveTasks(); loadMyApplications(); loadBrowseTasks(); }, 500);
+}
+
+function loadEarnings() {
+  const apps = DB.getApplicationsByHelper(currentUser.id).filter(a => a.status === 'completed' && a.task);
+  const total = apps.reduce((s, a) => s + (a.task?.budget||0), 0);
+  const now = new Date();
+  const monthly = apps.filter(a => { const d = new Date(a.completed_at||''); return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear(); }).reduce((s,a)=>s+(a.task?.budget||0),0);
+  const user = DB.getCurrentUser();
+
+  document.getElementById('total-earned').textContent   = total;
+  document.getElementById('tasks-done-label').textContent = `${apps.length} tasks completed`;
+  document.getElementById('month-earned').textContent   = '₹' + monthly;
+  document.getElementById('completed-count').textContent = apps.length;
+  document.getElementById('my-rating').textContent      = user?.rating || 'New';
+
+  const hl = document.getElementById('history-list');
+  if (!apps.length) { hl.innerHTML = '<p style="color:#aaa;font-size:.9rem;padding:10px 0">No completed tasks yet. Start helping elders to earn! 🎯</p>'; return; }
+  hl.innerHTML = apps.map(a => `
+    <div class="history-item">
+      <div class="history-emoji">${catEmojis[a.task?.category]||'📦'}</div>
+      <div class="history-info">
+        <div class="history-title">${a.task?.title||'Task'}</div>
+        <div class="history-date">✅ Completed ${new Date(a.completed_at||a.task?.created_at).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}</div>
+      </div>
+      <div class="history-amount">+₹${a.task?.budget}</div>
+    </div>
+  `).join('');
+}
+
+function saveProfile() {
+  DB.updateUser(currentUser.id, {
+    full_name: document.getElementById('p-name').value,
+    phone:     document.getElementById('p-phone').value,
+    city:      document.getElementById('p-city').value,
+    college:   document.getElementById('p-college').value,
+    bio:       document.getElementById('p-bio').value,
+  });
+  showToast('Profile saved! ✅','success');
+}
+</script>
+</body>
+</html>
